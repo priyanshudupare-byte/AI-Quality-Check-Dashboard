@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valeris QC Dashboard - Complete</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & BASE ─────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f1f5f9;color:#0f172a;font-family:'Inter',sans-serif;font-size:14px;min-height:100vh}
+
+/* ── HEADER ───────────────────────────────────── */
+.header{
+  background:#fff;border-bottom:1px solid #e2e8f0;
+  padding:14px 28px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 1px 3px rgba(0,0,0,0.06);
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-mark{
+  width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,#0ea5e9,#6366f1);
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0
+}
+.logo h1{font-size:17px;font-weight:700;color:#0f172a;letter-spacing:-0.3px}
+.logo p{font-size:11px;color:#94a3b8;margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:12px}
+.live-badge{
+  display:flex;align-items:center;gap:5px;
+  background:#ecfdf5;border:1px solid #bbf7d0;border-radius:20px;
+  padding:4px 10px;font-size:11px;font-weight:600;color:#16a34a
+}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#16a34a;animation:blink 1.8s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.period{font-size:11px;color:#94a3b8;font-family:'JetBrains Mono',monospace}
+
+/* ── STATUS BAR ───────────────────────────────── */
+.status-bar{
+  background:#fff;border-bottom:1px solid #e2e8f0;
+  padding:10px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px
+}
+.status-bar-left{font-size:12px;font-weight:600;color:#6366f1;display:flex;align-items:center;gap:6px}
+.status-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{
+  font-size:11px;font-family:'JetBrains Mono',monospace;
+  padding:3px 10px;border-radius:20px;border:1px solid #e2e8f0;color:#64748b;background:#f8fafc
+}
+.chip.ok{background:#ecfdf5;border-color:#bbf7d0;color:#16a34a}
+.chip.info{background:#eff6ff;border-color:#bfdbfe;color:#2563eb}
+.chip.active{background:#fef3c7;border-color:#fcd34d;color:#d97706;font-weight:600}
+.chip.warn{background:#fef3c7;border-color:#fcd34d;color:#d97706;font-weight:600}
+
+/* ── UPLOAD SECTION ───────────────────────────── */
+.upload-section{
+  background:#fff;border:2px dashed #cbd5e1;border-radius:12px;
+  padding:24px;margin:20px 28px;text-align:center;transition:all .2s
+}
+.upload-section.dragover{border-color:#6366f1;background:#f8fafc}
+.upload-section.loaded{border-color:#10b981;background:#ecfdf5}
+.upload-title{font-size:14px;font-weight:600;color:#0f172a;margin-bottom:8px}
+.upload-subtitle{font-size:12px;color:#64748b;margin-bottom:16px}
+.upload-btn{
+  background:#6366f1;color:#fff;border:none;padding:10px 24px;
+  border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;
+  transition:all .2s;display:inline-flex;align-items:center;gap:8px
+}
+.upload-btn:hover{background:#5558e3;transform:translateY(-1px)}
+.clear-data-btn{
+  background:#fff;color:#dc2626;border:1px solid #fecaca;padding:10px 24px;
+  border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;
+  transition:all .2s;display:inline-flex;align-items:center;gap:8px;
+  margin-left:12px
+}
+.clear-data-btn:hover{background:#fef2f2;border-color:#dc2626}
+.upload-info{
+  margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0;
+  font-size:11px;color:#94a3b8;line-height:1.6
+}
+.file-input{display:none}
+.data-status{
+  margin-top:12px;padding:8px 16px;background:#ecfdf5;
+  border:1px solid #bbf7d0;border-radius:6px;display:inline-block;
+  font-size:12px;font-weight:600;color:#16a34a
+}
+.last-upload-info{
+  margin-top:12px;padding:12px 16px;background:#eff6ff;
+  border:1px solid #bfdbfe;border-radius:6px;display:inline-block;
+  font-size:11px;color:#1e40af;line-height:1.6
+}
+
+/* ── MAIN WRAP ────────────────────────────────── */
+.wrap{max-width:1600px;margin:0 auto;padding:22px 28px}
+
+/* ── CONTROLS ─────────────────────────────────── */
+.controls{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.date-box{
+  display:flex;align-items:center;gap:8px;
+  background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 13px;
+  box-shadow:0 1px 2px rgba(0,0,0,0.04)
+}
+.date-box label{font-size:11px;color:#94a3b8;font-weight:600}
+.date-box input[type="date"]{background:transparent;border:none;color:#334155;font-family:'JetBrains Mono',monospace;font-size:11px;outline:none;cursor:pointer;width:110px}
+.date-box input::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.5}
+.seg{display:flex;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:3px;box-shadow:0 1px 2px rgba(0,0,0,0.04)}
+.seg button{background:transparent;border:none;color:#64748b;padding:5px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;transition:all .12s}
+.seg button.on{background:#6366f1;color:#fff;font-weight:600}
+
+/* ── DATE QUICK BUTTONS ───────────────────────── */
+.date-quick-btns{display:flex;gap:6px}
+.date-quick-btn{
+  background:#fff;border:1px solid #e2e8f0;color:#64748b;
+  padding:6px 12px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;
+  transition:all .15s;box-shadow:0 1px 2px rgba(0,0,0,0.04)
+}
+.date-quick-btn:hover{background:#f8fafc;border-color:#6366f1;color:#6366f1}
+.date-quick-btn.active{background:#6366f1;color:#fff;border-color:#6366f1}
+
+/* ── FILTERS ──────────────────────────────────── */
+.filter-box{
+  display:flex;align-items:center;gap:8px;
+  background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 13px;
+  box-shadow:0 1px 2px rgba(0,0,0,0.04);transition:all .2s
+}
+.filter-box.active{border-color:#f59e0b;background:#fffbeb}
+.filter-box label{font-size:11px;color:#94a3b8;font-weight:600}
+.filter-box select{
+  background:transparent;border:none;color:#334155;
+  font-family:'Inter',sans-serif;font-size:12px;font-weight:600;
+  outline:none;cursor:pointer;padding:2px 4px
+}
+.filter-box select option{background:#fff;color:#0f172a}
+.clear-filters{
+  background:#fff;border:1px solid #e2e8f0;color:#64748b;
+  padding:7px 14px;border-radius:8px;cursor:pointer;font-size:12px;
+  display:flex;align-items:center;gap:6px;transition:all .12s;
+  box-shadow:0 1px 2px rgba(0,0,0,0.04)
+}
+.clear-filters:hover{color:#dc2626;border-color:#dc2626}
+.clear-filters.active{background:#fef2f2;color:#dc2626;border-color:#fecaca}
+
+/* ── ACTIVE FILTERS DISPLAY ──────────────────── */
+.active-filters{
+  background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 16px;
+  margin-bottom:18px;display:none;box-shadow:0 1px 3px rgba(0,0,0,0.05)
+}
+.active-filters.show{display:block}
+.active-filters-title{font-size:11px;font-weight:600;color:#64748b;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+.filter-tags{display:flex;gap:8px;flex-wrap:wrap}
+.filter-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#fef3c7;border:1px solid #fcd34d;color:#d97706;
+  padding:4px 10px;border-radius:16px;font-size:11px;font-weight:600
+}
+.filter-tag-icon{font-size:10px}
+
+/* ── CARDS ────────────────────────────────────── */
+.grid{display:grid;gap:18px;margin-bottom:18px}
+.grid.two{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.grid.three{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,0.05)}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-size:13px;font-weight:700;color:#0f172a}
+.card-meta{font-size:11px;color:#94a3b8;font-family:'JetBrains Mono',monospace}
+.card-badge{font-size:10px;padding:3px 8px;border-radius:10px;background:#eff6ff;color:#2563eb;font-weight:600;border:1px solid #bfdbfe}
+
+/* ── KPI GRID ─────────────────────────────────── */
+.kpi-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.kpi{display:flex;flex-direction:column;gap:6px;padding:14px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0}
+.kpi-label{font-size:10px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.kpi-value{font-size:24px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.kpi-value.g{color:#16a34a}
+.kpi-value.y{color:#d97706}
+.kpi-value.r{color:#dc2626}
+.kpi-change{font-size:10px;color:#64748b}
+
+/* ── HEALTH BUBBLES ───────────────────────────── */
+.health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px}
+.health-bubble{text-align:center;padding:14px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0}
+.health-score{font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;margin-bottom:4px}
+.health-score.g{color:#16a34a}
+.health-score.y{color:#d97706}
+.health-score.r{color:#dc2626}
+.health-label{font-size:10px;color:#64748b;font-weight:600}
+
+/* ── CHART CONTAINERS ─────────────────────────── */
+.chart-container{position:relative;height:240px}
+.chart-container.tall{height:320px}
+
+/* ── WEEKS TABLE ──────────────────────────────── */
+.wk-table{width:100%;border-collapse:collapse}
+.wk-table thead{background:#f1f5f9;border-bottom:2px solid #cbd5e1}
+.wk-table th{padding:8px 10px;text-align:left;font-size:10px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.wk-table td{padding:10px;border-bottom:1px solid #f1f5f9;font-size:12px}
+.wk-name{font-weight:600;color:#334155}
+.wk-n{text-align:center;font-family:'JetBrains Mono',monospace;font-weight:600;color:#6366f1}
+.wk-pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;font-family:'JetBrains Mono',monospace}
+.wk-pill.g{background:#ecfdf5;color:#16a34a;border:1px solid #bbf7d0}
+.wk-pill.y{background:#fef3c7;color:#d97706;border:1px solid #fcd34d}
+.wk-pill.r{background:#fee;color:#dc2626;border:1px solid #fecaca}
+
+/* ── STAT LIST ────────────────────────────────── */
+.stat-list{list-style:none}
+.stat-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.stat-row:last-child{border-bottom:none}
+.stat-lbl{font-size:12px;color:#64748b}
+.stat-val{font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.stat-val.sv-g{color:#16a34a}
+.stat-val.sv-y{color:#d97706}
+.stat-val.sv-r{color:#dc2626}
+.stat-val.sv-m{color:#6366f1}
+
+/* ── FAILURE LIST ─────────────────────────────── */
+.fail-list{list-style:none}
+.fail-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.fail-item:last-child{border-bottom:none}
+.fail-rank{font-size:13px;font-weight:800;color:#cbd5e1;min-width:28px;text-align:center}
+.fail-body{flex:1}
+.fail-label{font-size:11px;font-weight:600;color:#334155;margin-bottom:4px}
+.fail-bar-wrap{display:flex;align-items:center;gap:8px}
+.fail-bar-bg{flex:1;height:6px;background:#f1f5f9;border-radius:3px;overflow:hidden}
+.fail-bar-fill{height:100%;border-radius:3px;transition:width .3s}
+.fail-count{font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#64748b;min-width:30px;text-align:right}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">📊</div>
+    <div>
+      <h1>Valeris QC Dashboard</h1>
+      <p>Quality & Compliance Monitoring</p>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="live-badge">
+      <span class="live-dot"></span>
+      <span>Live</span>
+    </div>
+    <div class="period" id="datePeriod">All Time</div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="status-bar-left">
+    <span>📈</span>
+    <span>Dashboard Status</span>
+  </div>
+  <div class="status-chips">
+    <span class="chip" id="storageMode">Storage: Session Only</span>
+    <span class="chip" id="lastUpdateChip" style="display:none">Last Updated: -</span>
+    <span class="chip" id="filterChip">Filters: None</span>
+  </div>
+</div>
+
+<!-- UPLOAD SECTION -->
+<div class="upload-section" id="uploadSection">
+  <div class="upload-title" id="uploadBtnText">Choose CSV File</div>
+  <div class="upload-subtitle" id="uploadSubtitle">Drop your CSV file here or click to browse</div>
+  <input type="file" id="fileInput" class="file-input" accept=".csv">
+  <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+    📂 Upload CSV
+  </button>
+  <button class="clear-data-btn" id="clearDataBtn" onclick="confirmClearData()" style="display:none">
+    🗑️ Clear Data
+  </button>
+  <div class="data-status" id="dataStatus" style="display:none">No data loaded</div>
+  <div class="last-upload-info" id="lastUploadInfo" style="display:none"></div>
+  <div class="upload-info">
+    Expected CSV columns: Created At, Program, Agent Name, Score, Compliance Score, 
+    Communication Score, Closing Score, Documentation Score, Escalation
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="wrap" id="mainContent" style="display:none">
+
+  <!-- ACTIVE FILTERS DISPLAY -->
+  <div class="active-filters" id="activeFiltersPanel">
+    <div class="active-filters-title">Active Filters</div>
+    <div class="filter-tags" id="filterTags"></div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="date-quick-btns">
+      <button class="date-quick-btn" id="todayBtn" onclick="filterToday()">Today</button>
+      <button class="date-quick-btn" id="yesterdayBtn" onclick="filterYesterday()">Yesterday</button>
+    </div>
+    
+    <div class="date-box" id="specificDateBox">
+      <label>📅 Specific Date</label>
+      <input type="date" id="specificDate" onchange="filterSpecificDate()">
+    </div>
+    
+    <div class="date-box" id="dateRangeFilterBox">
+      <label>From</label>
+      <input type="date" id="startDate" onchange="filterDateRange()">
+      <label>To</label>
+      <input type="date" id="endDate" onchange="filterDateRange()">
+    </div>
+
+    <div class="filter-box" id="programFilterBox">
+      <label>Program</label>
+      <select id="programFilter" onchange="applyFilters()">
+        <option value="all">All Programs</option>
+      </select>
+    </div>
+
+    <div class="filter-box" id="agentFilterBox">
+      <label>Agent Type</label>
+      <select id="agentFilter" onchange="applyFilters()">
+        <option value="all">All Agents</option>
+        <option value="ai">AI Only</option>
+        <option value="human">Human Only</option>
+      </select>
+    </div>
+
+    <button class="clear-filters" id="clearFiltersBtn" onclick="clearFilters()">
+      ↻ Clear All
+    </button>
+
+    <div class="seg">
+      <button class="on" onclick="setView('7d',this)">7 Days</button>
+      <button onclick="setView('30d',this)">30 Days</button>
+      <button onclick="setView('all',this)">All</button>
+    </div>
+  </div>
+
+  <!-- KPI GRID -->
+  <div class="grid three">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Key Metrics</span>
+        <span class="card-badge">Overview</span>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Score Health</span>
+        <span class="card-badge">Current</span>
+      </div>
+      <div class="health-grid" id="healthGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Trend Analysis</span>
+        <span class="card-meta" id="trendMeta">Last 30 Days</span>
+      </div>
+      <div class="chart-container">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- BAR CHARTS -->
+  <div class="grid three">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Compliance Scores</span>
+        <span class="card-meta" id="compMeta">-</span>
+      </div>
+      <div class="chart-container">
+        <canvas id="compChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Communication Scores</span>
+        <span class="card-meta" id="commMeta">-</span>
+      </div>
+      <div class="chart-container">
+        <canvas id="commChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Closing Scores</span>
+        <span class="card-meta" id="closeMeta">-</span>
+      </div>
+      <div class="chart-container">
+        <canvas id="closeChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAILURES & STATS -->
+  <div class="grid two">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Top Issues</span>
+        <span class="card-meta" id="failMeta">-</span>
+      </div>
+      <div class="chart-container tall">
+        <canvas id="failChart"></canvas>
+      </div>
+      <ul class="fail-list" id="failList"></ul>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Weekly Performance</span>
+        <span class="card-badge">Aggregated</span>
+      </div>
+      <table class="wk-table">
+        <thead>
+          <tr>
+            <th>Week</th>
+            <th style="text-align:center">Evals</th>
+            <th>Compliance</th>
+            <th>Communication</th>
+            <th>Closing</th>
+            <th>Overall</th>
+          </tr>
+        </thead>
+        <tbody id="wkBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Key Metrics</span>
+        <span class="card-badge">Summary</span>
+      </div>
+      <ul class="stat-list" id="statList"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// GLOBAL STATE
+// ══════════════════════════════════════════════════════════
+const STORAGE_KEY = 'dashboard_data';
+const STORAGE_META_KEY = 'dashboard_meta';
+
+let RAW_DATA = [];
+let FILTERED_DATA = [];
+let DAILY = [];
+let PROGRAMS = [];
+let view = '7d';
+let charts = {trend:null,comp:null,comm:null,close:null,fail:null};
+let currentFilters = {
+  program: 'all',
+  agent: 'all',
+  dateMode: 'range',
+  specificDate: null,
+  startDate: null,
+  endDate: null
+};
+
+// In-memory storage as fallback
+let memoryStorage = {
+  data: null,
+  metadata: null
+};
+
+// Check if window.storage is available
+const hasWindowStorage = typeof window !== 'undefined' && window.storage && typeof window.storage.get === 'function';
+
+// Update UI to show storage mode
+function updateStorageMode() {
+  const chip = document.getElementById('storageMode');
+  if (hasWindowStorage) {
+    chip.textContent = 'Storage: Persistent';
+    chip.className = 'chip ok';
+  } else {
+    chip.textContent = 'Storage: Session Only';
+    chip.className = 'chip warn';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// STORAGE FUNCTIONS WITH FALLBACK
+// ══════════════════════════════════════════════════════════
+async function saveDataToStorage(data, filename) {
+  try {
+    const metadata = {
+      timestamp: new Date().toISOString(),
+      filename: filename,
+      recordCount: data.length
+    };
+    
+    if (hasWindowStorage) {
+      // Use window.storage if available
+      const dataResult = await window.storage.set(STORAGE_KEY, JSON.stringify(data), true);
+      const metaResult = await window.storage.set(STORAGE_META_KEY, JSON.stringify(metadata), true);
+      
+      if (dataResult && metaResult) {
+        console.log('Data saved successfully to window.storage');
+        return true;
+      } else {
+        console.warn('window.storage.set returned null, falling back to memory');
+        memoryStorage.data = data;
+        memoryStorage.metadata = metadata;
+        return true;
+      }
+    } else {
+      // Fallback to in-memory storage
+      console.log('Using in-memory storage (data will not persist across sessions)');
+      memoryStorage.data = data;
+      memoryStorage.metadata = metadata;
+      return true;
+    }
+  } catch (e) {
+    console.error('Failed to save data:', e);
+    // Even if window.storage fails, save to memory as fallback
+    memoryStorage.data = data;
+    memoryStorage.metadata = metadata;
+    return true;
+  }
+}
+
+async function loadDataFromStorage() {
+  try {
+    if (hasWindowStorage) {
+      // Try to load from window.storage
+      const storedData = await window.storage.get(STORAGE_KEY, true);
+      const storedMeta = await window.storage.get(STORAGE_META_KEY, true);
+      
+      if (storedData && storedData.value && storedMeta && storedMeta.value) {
+        console.log('Data loaded from window.storage');
+        return {
+          data: JSON.parse(storedData.value),
+          metadata: JSON.parse(storedMeta.value)
+        };
+      }
+    }
+    
+    // Check in-memory storage
+    if (memoryStorage.data && memoryStorage.metadata) {
+      console.log('Data loaded from in-memory storage');
+      return {
+        data: memoryStorage.data,
+        metadata: memoryStorage.metadata
+      };
+    }
+    
+    return null;
+  } catch (e) {
+    console.error('Failed to load data:', e);
+    // Try in-memory as fallback
+    if (memoryStorage.data && memoryStorage.metadata) {
+      return {
+        data: memoryStorage.data,
+        metadata: memoryStorage.metadata
+      };
+    }
+    return null;
+  }
+}
+
+async function clearStoredData() {
+  try {
+    if (hasWindowStorage) {
+      await window.storage.delete(STORAGE_KEY, true);
+      await window.storage.delete(STORAGE_META_KEY, true);
+      console.log('Data cleared from window.storage');
+    }
+    // Also clear memory storage
+    memoryStorage.data = null;
+    memoryStorage.metadata = null;
+    console.log('Data cleared from memory storage');
+  } catch (e) {
+    console.error('Failed to clear data:', e);
+    // Clear memory storage even if window.storage fails
+    memoryStorage.data = null;
+    memoryStorage.metadata = null;
+  }
+}
+
+function updateLastUploadInfo(metadata) {
+  const info = document.getElementById('lastUploadInfo');
+  const chip = document.getElementById('lastUpdateChip');
+  
+  if (metadata) {
+    const date = new Date(metadata.timestamp);
+    const dateStr = date.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    
+    info.innerHTML = `
+      <strong>📊 Current Data:</strong><br>
+      <strong>Uploaded:</strong> ${dateStr}<br>
+      <strong>File:</strong> ${metadata.filename}<br>
+      <strong>Records:</strong> ${metadata.recordCount.toLocaleString()}
+    `;
+    info.style.display = 'inline-block';
+    
+    chip.textContent = `Last Updated: ${dateStr}`;
+    chip.style.display = 'inline-block';
+    
+    document.getElementById('clearDataBtn').style.display = 'inline-flex';
+    document.getElementById('uploadBtnText').textContent = 'Upload New CSV';
+    document.getElementById('uploadSubtitle').textContent = 'Upload a new CSV to update the dashboard';
+  } else {
+    info.style.display = 'none';
+    chip.style.display = 'none';
+    document.getElementById('clearDataBtn').style.display = 'none';
+    document.getElementById('uploadBtnText').textContent = 'Choose CSV File';
+    document.getElementById('uploadSubtitle').textContent = 'Drop your CSV file here or click to browse';
+  }
+}
+
+async function confirmClearData() {
+  if (confirm('⚠️ WARNING: This will delete the stored data.\n\nAre you sure you want to clear the dashboard data?')) {
+    await clearStoredData();
+    location.reload();
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// FILE UPLOAD HANDLING
+// ══════════════════════════════════════════════════════════
+const fileInput = document.getElementById('fileInput');
+const uploadSection = document.getElementById('uploadSection');
+
+fileInput.addEventListener('change', handleFileSelect);
+uploadSection.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadSection.classList.add('dragover');
+});
+uploadSection.addEventListener('dragleave', () => {
+  uploadSection.classList.remove('dragover');
+});
+uploadSection.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadSection.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.endsWith('.csv')) {
+    processFile(file);
+  }
+});
+
+function handleFileSelect(event) {
+  const file = event.target.files[0];
+  if (file) processFile(file);
+}
+
+async function processFile(file) {
+  console.log('Processing file:', file.name);
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete: async function(results) {
+      console.log('CSV parsed successfully. Rows:', results.data.length);
+      RAW_DATA = results.data;
+      
+      const saved = await saveDataToStorage(RAW_DATA, file.name);
+      if (saved) {
+        console.log('Data saved successfully');
+        const stored = await loadDataFromStorage();
+        updateLastUploadInfo(stored.metadata);
+        
+        initializeDateRanges();
+        applyFilters();
+        
+        uploadSection.classList.add('loaded');
+        const status = document.getElementById('dataStatus');
+        status.textContent = `✅ Data Updated: ${RAW_DATA.length} records loaded`;
+        status.style.display = 'inline-block';
+        
+        document.getElementById('mainContent').style.display = 'block';
+        console.log('Dashboard updated successfully');
+      } else {
+        console.error('Failed to save data');
+        alert('Error saving data. Data is loaded but may not persist.');
+      }
+    },
+    error: function(error) {
+      console.error('CSV parsing error:', error);
+      alert('Error parsing CSV: ' + error.message);
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// LOAD DATA ON PAGE LOAD
+// ══════════════════════════════════════════════════════════
+async function initializeDashboard() {
+  updateStorageMode();
+  
+  const stored = await loadDataFromStorage();
+  
+  if (stored && stored.data.length > 0) {
+    RAW_DATA = stored.data;
+    updateLastUploadInfo(stored.metadata);
+    
+    initializeDateRanges();
+    applyFilters();
+    
+    uploadSection.classList.add('loaded');
+    document.getElementById('mainContent').style.display = 'block';
+    
+    const status = document.getElementById('dataStatus');
+    status.textContent = `✅ Loaded: ${RAW_DATA.length} records`;
+    status.style.display = 'inline-block';
+  } else {
+    updateLastUploadInfo(null);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// DATE RANGE INITIALIZATION
+// ══════════════════════════════════════════════════════════
+function initializeDateRanges() {
+  if (!RAW_DATA.length) return;
+  
+  const dates = RAW_DATA
+    .map(r => r['Created At'] ? r['Created At'].split('T')[0] : null)
+    .filter(d => d)
+    .sort();
+  
+  if (dates.length > 0) {
+    const minDate = dates[0];
+    const maxDate = dates[dates.length - 1];
+    
+    const startInput = document.getElementById('startDate');
+    const endInput = document.getElementById('endDate');
+    const specificInput = document.getElementById('specificDate');
+    
+    startInput.min = minDate;
+    startInput.max = maxDate;
+    endInput.min = minDate;
+    endInput.max = maxDate;
+    specificInput.min = minDate;
+    specificInput.max = maxDate;
+    
+    startInput.value = minDate;
+    endInput.value = maxDate;
+    
+    currentFilters.startDate = minDate;
+    currentFilters.endDate = maxDate;
+    currentFilters.dateMode = 'range';
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// DATE FILTER FUNCTIONS
+// ══════════════════════════════════════════════════════════
+function getTodayDate() {
+  const today = new Date();
+  return today.toISOString().split('T')[0];
+}
+
+function getYesterdayDate() {
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  return yesterday.toISOString().split('T')[0];
+}
+
+function filterToday() {
+  const today = getTodayDate();
+  currentFilters.dateMode = 'today';
+  currentFilters.specificDate = today;
+  
+  document.getElementById('specificDate').value = '';
+  document.getElementById('startDate').value = '';
+  document.getElementById('endDate').value = '';
+  
+  document.getElementById('todayBtn').classList.add('active');
+  document.getElementById('yesterdayBtn').classList.remove('active');
+  
+  applyFilters();
+}
+
+function filterYesterday() {
+  const yesterday = getYesterdayDate();
+  currentFilters.dateMode = 'yesterday';
+  currentFilters.specificDate = yesterday;
+  
+  document.getElementById('specificDate').value = '';
+  document.getElementById('startDate').value = '';
+  document.getElementById('endDate').value = '';
+  
+  document.getElementById('yesterdayBtn').classList.add('active');
+  document.getElementById('todayBtn').classList.remove('active');
+  
+  applyFilters();
+}
+
+function filterSpecificDate() {
+  const date = document.getElementById('specificDate').value;
+  if (!date) return;
+  
+  currentFilters.dateMode = 'specific';
+  currentFilters.specificDate = date;
+  
+  document.getElementById('startDate').value = '';
+  document.getElementById('endDate').value = '';
+  
+  document.getElementById('todayBtn').classList.remove('active');
+  document.getElementById('yesterdayBtn').classList.remove('active');
+  
+  applyFilters();
+}
+
+function filterDateRange() {
+  const start = document.getElementById('startDate').value;
+  const end = document.getElementById('endDate').value;
+  
+  if (!start || !end) return;
+  
+  currentFilters.dateMode = 'range';
+  currentFilters.startDate = start;
+  currentFilters.endDate = end;
+  
+  document.getElementById('specificDate').value = '';
+  
+  document.getElementById('todayBtn').classList.remove('active');
+  document.getElementById('yesterdayBtn').classList.remove('active');
+  
+  applyFilters();
+}
+
+// ══════════════════════════════════════════════════════════
+// FILTER FUNCTIONS
+// ══════════════════════════════════════════════════════════
+function applyFilters() {
+  currentFilters.program = document.getElementById('programFilter').value;
+  currentFilters.agent = document.getElementById('agentFilter').value;
+  
+  FILTERED_DATA = RAW_DATA.filter(row => {
+    if (row['Created At']) {
+      try {
+        const dateStr = row['Created At'].split('T')[0];
+        const [year, month] = dateStr.split('-').map(Number);
+        
+        if (year === 2026 && month === 3) {
+          return false;
+        }
+      } catch (e) {
+        console.warn('Date parsing error:', e, row['Created At']);
+      }
+    }
+    
+    if (currentFilters.program !== 'all' && row.Program !== currentFilters.program) {
+      return false;
+    }
+    
+    if (currentFilters.agent !== 'all') {
+      const isAI = !row['Agent Name'] || row['Agent Name'].trim() === '';
+      if (currentFilters.agent === 'ai' && !isAI) return false;
+      if (currentFilters.agent === 'human' && isAI) return false;
+    }
+    
+    if (row['Created At']) {
+      const rowDate = row['Created At'].split('T')[0];
+      
+      if (currentFilters.dateMode === 'today' || currentFilters.dateMode === 'yesterday') {
+        if (rowDate !== currentFilters.specificDate) return false;
+      } else if (currentFilters.dateMode === 'specific') {
+        if (rowDate !== currentFilters.specificDate) return false;
+      } else if (currentFilters.dateMode === 'range') {
+        if (currentFilters.startDate && rowDate < currentFilters.startDate) return false;
+        if (currentFilters.endDate && rowDate > currentFilters.endDate) return false;
+      }
+    }
+    
+    return true;
+  });
+  
+  console.log('Filter applied - Records:', RAW_DATA.length, '→', FILTERED_DATA.length);
+  
+  updateFilterUI();
+  processData();
+  renderAll();
+}
+
+function updateFilterUI() {
+  const programBox = document.getElementById('programFilterBox');
+  const agentBox = document.getElementById('agentFilterBox');
+  const dateRangeBox = document.getElementById('dateRangeFilterBox');
+  const specificDateBox = document.getElementById('specificDateBox');
+  const clearBtn = document.getElementById('clearFiltersBtn');
+  const filterPanel = document.getElementById('activeFiltersPanel');
+  const tagsContainer = document.getElementById('filterTags');
+  
+  const hasProgram = currentFilters.program !== 'all';
+  const hasAgent = currentFilters.agent !== 'all';
+  
+  const hasDateFilter = currentFilters.dateMode !== 'range' || 
+    (document.getElementById('startDate').value && document.getElementById('endDate').value && 
+     (document.getElementById('startDate').value !== document.getElementById('startDate').min || 
+      document.getElementById('endDate').value !== document.getElementById('endDate').max));
+  
+  const hasFilters = hasProgram || hasAgent || hasDateFilter;
+  
+  programBox.classList.toggle('active', hasProgram);
+  agentBox.classList.toggle('active', hasAgent);
+  
+  if (currentFilters.dateMode === 'range') {
+    dateRangeBox.classList.toggle('active', hasDateFilter);
+    specificDateBox.classList.remove('active');
+  } else {
+    specificDateBox.classList.add('active');
+    dateRangeBox.classList.remove('active');
+  }
+  
+  clearBtn.classList.toggle('active', hasFilters);
+  
+  const tags = [];
+  
+  if (hasProgram) {
+    const programName = document.getElementById('programFilter').selectedOptions[0].text;
+    tags.push(`📋 Program: ${programName}`);
+  }
+  
+  if (hasAgent) {
+    const agentName = currentFilters.agent === 'ai' ? 'AI Agent' : 'Human Agent';
+    tags.push(`🤖 Agent: ${agentName}`);
+  }
+  
+  if (currentFilters.dateMode === 'today') {
+    tags.push(`📅 Date: Today`);
+  } else if (currentFilters.dateMode === 'yesterday') {
+    tags.push(`📅 Date: Yesterday`);
+  } else if (currentFilters.dateMode === 'specific') {
+    const date = new Date(currentFilters.specificDate).toLocaleDateString('en-US', {month:'short',day:'numeric',year:'numeric'});
+    tags.push(`📅 Date: ${date}`);
+  } else if (hasDateFilter) {
+    const start = new Date(document.getElementById('startDate').value).toLocaleDateString('en-US', {month:'short',day:'numeric'});
+    const end = new Date(document.getElementById('endDate').value).toLocaleDateString('en-US', {month:'short',day:'numeric',year:'numeric'});
+    tags.push(`📅 Range: ${start} - ${end}`);
+  }
+  
+  if (hasFilters) {
+    tagsContainer.innerHTML = tags.map(tag => 
+      `<span class="filter-tag"><span class="filter-tag-icon">✓</span>${tag}</span>`
+    ).join('');
+    filterPanel.classList.add('show');
+  } else {
+    filterPanel.classList.remove('show');
+  }
+  
+  const filterChip = document.getElementById('filterChip');
+  if (hasFilters) {
+    filterChip.textContent = `Active Filters: ${tags.length}`;
+    filterChip.className = 'chip active';
+  } else {
+    filterChip.textContent = 'Filters: None';
+    filterChip.className = 'chip';
+  }
+}
+
+function clearFilters() {
+  document.getElementById('programFilter').value = 'all';
+  document.getElementById('agentFilter').value = 'all';
+  
+  const startInput = document.getElementById('startDate');
+  const endInput = document.getElementById('endDate');
+  startInput.value = startInput.min;
+  endInput.value = endInput.max;
+  
+  document.getElementById('specificDate').value = '';
+  document.getElementById('todayBtn').classList.remove('active');
+  document.getElementById('yesterdayBtn').classList.remove('active');
+  
+  currentFilters.dateMode = 'range';
+  currentFilters.startDate = startInput.min;
+  currentFilters.endDate = endInput.max;
+  
+  applyFilters();
+}
+
+// ══════════════════════════════════════════════════════════
+// DATA PROCESSING
+// ══════════════════════════════════════════════════════════
+function processData() {
+  if (!FILTERED_DATA.length) {
+    DAILY = [];
+    return;
+  }
+
+  const uniquePrograms = [...new Set(FILTERED_DATA.map(r => r.Program))].filter(Boolean).sort();
+  const progFilter = document.getElementById('programFilter');
+  const currentVal = progFilter.value;
+  progFilter.innerHTML = '<option value="all">All Programs</option>';
+  uniquePrograms.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p;
+    opt.textContent = p;
+    progFilter.appendChild(opt);
+  });
+  progFilter.value = currentVal;
+
+  const dayMap = {};
+  FILTERED_DATA.forEach(row => {
+    const dt = row['Created At'] ? row['Created At'].split('T')[0] : null;
+    if (!dt) return;
+
+    if (!dayMap[dt]) {
+      dayMap[dt] = { n: 0, c: 0, cm: 0, cl: 0, ov: 0, doc: 0 };
+    }
+    dayMap[dt].n += 1;
+    dayMap[dt].c += parseFloat(row['Compliance Score'] || 100);
+    dayMap[dt].cm += parseFloat(row['Communication Score'] || 100);
+    dayMap[dt].cl += parseFloat(row['Closing Score'] || 100);
+    dayMap[dt].ov += parseFloat(row['Score'] || 100);
+    dayMap[dt].doc += parseFloat(row['Documentation Score'] || 100);
+  });
+
+  DAILY = Object.keys(dayMap).map(d => {
+    const m = dayMap[d];
+    return {
+      d,
+      n: m.n,
+      c: m.c / m.n,
+      cm: m.cm / m.n,
+      cl: m.cl / m.n,
+      ov: m.ov / m.n,
+      doc: m.doc / m.n
+    };
+  }).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+// ══════════════════════════════════════════════════════════
+// HELPER FUNCTIONS
+// ══════════════════════════════════════════════════════════
+function filtered() {
+  if (view === 'all') return DAILY;
+  const days = parseInt(view);
+  return DAILY.slice(-days);
+}
+
+function p1(v) {
+  return v.toFixed(1);
+}
+
+function wavg(data, key) {
+  if (!data.length) return 0;
+  const sum = data.reduce((s, d) => s + d[key] * d.n, 0);
+  const total = data.reduce((s, d) => s + d.n, 0);
+  return sum / total;
+}
+
+function weekKey(dateStr) {
+  const dt = new Date(dateStr);
+  const day = dt.getDay();
+  const diff = dt.getDate() - day + (day === 0 ? -6 : 1);
+  const monday = new Date(dt.setDate(diff));
+  return monday.toISOString().split('T')[0];
+}
+
+function pill(val) {
+  const cls = val >= 95 ? 'g' : val >= 90 ? 'y' : 'r';
+  return `<span class="wk-pill ${cls}">${p1(val)}%</span>`;
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER FUNCTIONS
+// ══════════════════════════════════════════════════════════
+function renderKPIs() {
+  const data = filtered();
+  if (!data.length) return;
+  
+  const totalEvals = data.reduce((s, d) => s + d.n, 0);
+  const avgOverall = wavg(data, 'ov');
+  const avgComp = wavg(data, 'c');
+  const avgComm = wavg(data, 'cm');
+  const avgClose = wavg(data, 'cl');
+  const avgDoc = wavg(data, 'doc');
+  
+  const kpis = [
+    { label: 'Evals', value: totalEvals.toLocaleString(), cls: 'g' },
+    { label: 'Overall', value: p1(avgOverall) + '%', cls: avgOverall >= 95 ? 'g' : avgOverall >= 90 ? 'y' : 'r' },
+    { label: 'Compliance', value: p1(avgComp) + '%', cls: avgComp >= 100 ? 'g' : avgComp >= 95 ? 'y' : 'r' },
+    { label: 'Communication', value: p1(avgComm) + '%', cls: avgComm >= 95 ? 'g' : avgComm >= 85 ? 'y' : 'r' },
+    { label: 'Closing', value: p1(avgClose) + '%', cls: avgClose >= 95 ? 'g' : avgClose >= 85 ? 'y' : 'r' },
+    { label: 'Documentation', value: p1(avgDoc) + '%', cls: avgDoc >= 100 ? 'g' : avgDoc >= 95 ? 'y' : 'r' }
+  ];
+  
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k =>
+    `<div class="kpi">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value ${k.cls}">${k.value}</div>
+    </div>`
+  ).join('');
+}
+
+function renderHealth() {
+  const data = filtered();
+  if (!data.length) return;
+  
+  const avg = {
+    c: wavg(data, 'c'),
+    cm: wavg(data, 'cm'),
+    cl: wavg(data, 'cl'),
+    ov: wavg(data, 'ov')
+  };
+  
+  const items = [
+    { label: 'Compliance', val: avg.c, thresh: [100, 95] },
+    { label: 'Communication', val: avg.cm, thresh: [95, 85] },
+    { label: 'Closing', val: avg.cl, thresh: [95, 85] },
+    { label: 'Overall', val: avg.ov, thresh: [95, 90] }
+  ];
+  
+  document.getElementById('healthGrid').innerHTML = items.map(item => {
+    const cls = item.val >= item.thresh[0] ? 'g' : item.val >= item.thresh[1] ? 'y' : 'r';
+    return `<div class="health-bubble">
+      <div class="health-score ${cls}">${p1(item.val)}</div>
+      <div class="health-label">${item.label}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTrend() {
+  const data = filtered();
+  if (!data.length) return;
+  
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  if (charts.trend) charts.trend.destroy();
+  
+  charts.trend = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.map(d => {
+        const dt = new Date(d.d);
+        return `${dt.getMonth() + 1}/${dt.getDate()}`;
+      }),
+      datasets: [
+        {
+          label: 'Overall',
+          data: data.map(d => d.ov),
+          borderColor: '#6366f1',
+          backgroundColor: 'rgba(99,102,241,0.1)',
+          borderWidth: 2,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+          fill: true,
+          tension: 0.3
+        },
+        {
+          label: 'Compliance',
+          data: data.map(d => d.c),
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16,185,129,0.1)',
+          borderWidth: 2,
+          pointRadius: 2,
+          fill: false,
+          tension: 0.3
+        },
+        {
+          label: 'Communication',
+          data: data.map(d => d.cm),
+          borderColor: '#f59e0b',
+          backgroundColor: 'rgba(245,158,11,0.1)',
+          borderWidth: 2,
+          pointRadius: 2,
+          fill: false,
+          tension: 0.3
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top',
+          labels: { 
+            color: '#64748b',
+            font: { size: 10, family: 'Inter' },
+            padding: 8,
+            usePointStyle: true
+          }
+        },
+        tooltip: {
+          backgroundColor: '#fff',
+          borderColor: '#e2e8f0',
+          borderWidth: 1,
+          titleColor: '#0f172a',
+          bodyColor: '#64748b',
+          padding: 10
+        },
+        datalabels: { display: false }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { 
+            color: '#94a3b8',
+            font: { size: 9, family: 'JetBrains Mono' }
+          }
+        },
+        y: {
+          min: 80,
+          max: 105,
+          grid: { color: '#f1f5f9' },
+          ticks: { 
+            color: '#94a3b8',
+            font: { size: 9, family: 'JetBrains Mono' },
+            callback: v => v + '%'
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderBarCharts() {
+  const data = filtered();
+  if (!data.length) return;
+  
+  const avgC = wavg(data, 'c');
+  document.getElementById('compMeta').textContent = `${p1(avgC)}% avg`;
+  const ctxC = document.getElementById('compChart').getContext('2d');
+  if (charts.comp) charts.comp.destroy();
+  charts.comp = new Chart(ctxC, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => {
+        const dt = new Date(d.d);
+        return `${dt.getMonth() + 1}/${dt.getDate()}`;
+      }),
+      datasets: [{
+        label: 'Compliance',
+        data: data.map(d => d.c),
+        backgroundColor: data.map(d => d.c >= 100 ? 'rgba(16,185,129,0.7)' : d.c >= 95 ? 'rgba(245,158,11,0.7)' : 'rgba(239,68,68,0.7)'),
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#fff',
+          borderColor: '#e2e8f0',
+          borderWidth: 1,
+          titleColor: '#0f172a',
+          bodyColor: '#64748b',
+          padding: 10
+        },
+        datalabels: { display: false }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: '#94a3b8',
+            font: { size: 9, family: 'JetBrains Mono' }
+          }
+        },
+        y: {
+          min: 0,
+          max: 110,
+          grid: { color: '#f1f5f9' },
+          ticks: {
+            color: '#94a3b8',
+            font: { size: 9, family: 'JetBrains Mono' },
+            callback: v => v + '%'
+          }
+        }
+      }
+    }
+  });
+  
+  const avgCm = wavg(data, 'cm');
+  document.getElementById('commMeta').textContent = `${p1(avgCm)}% avg`;
+  const ctxCm = document.getElementById('commChart').getContext('2d');
+  if (charts.comm) charts.comm.destroy();
+  charts.comm = new Chart(ctxCm, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => {
+        const dt = new Date(d.d);
+        return `${dt.getMonth() + 1}/${dt.getDate()}`;
+      }),
+      datasets: [{
+        label: 'Communication',
+        data: data.map(d => d.cm),
+        backgroundColor: data.map(d => d.cm >= 95 ? 'rgba(16,185,129,0.7)' : d.cm >= 85 ? 'rgba(245,158,11,0.7)' : 'rgba(239,68,68,0.7)'),
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#fff',
+          borderColor: '#e2e8f0',
+          borderWidth: 1,
+          titleColor: '#0f172a',
+          bodyColor: '#64748b',
+          padding: 10
+        },
+        datalabels: { display: false }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: '#94a3b8',
+            font: { size: 9, family: 'JetBrains Mono' }
+          }
+        },
+        y: {
+          min: 0,
+          max: 110,
+          grid: { color: '#f1f5f9' },
+          ticks: {
+            color: '#94a3b8',
+            font: { size: 9, family: 'JetBrains Mono' },
+            callback: v => v + '%'
+          }
+        }
+      }
+    }
+  });
+  
+  const avgCl = wavg(data, 'cl');
+  document.getElementById('closeMeta').textContent = `${p1(avgCl)}% avg`;
+  const ctxCl = document.getElementById('closeChart').getContext('2d');
+  if (charts.close) charts.close.destroy();
+  charts.close = new Chart(ctxCl, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => {
+        const dt = new Date(d.d);
+        return `${dt.getMonth() + 1}/${dt.getDate()}`;
+      }),
+      datasets: [{
+        label: 'Closing',
+        data: data.map(d => d.cl),
+        backgroundColor: data.map(d => d.cl >= 95 ? 'rgba(16,185,129,0.7)' : d.cl >= 85 ? 'rgba(245,158,11,0.7)' : 'rgba(239,68,68,0.7)'),
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#fff',
+          borderColor: '#e2e8f0',
+          borderWidth: 1,
+          titleColor: '#0f172a',
+          bodyColor: '#64748b',
+          padding: 10
+        },
+        datalabels: { display: false }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: '#94a3b8',
+            font: { size: 9, family: 'JetBrains Mono' }
+          }
+        },
+        y: {
+          min: 0,
+          max: 110,
+          grid: { color: '#f1f5f9' },
+          ticks: {
+            color: '#94a3b8',
+            font: { size: 9, family: 'JetBrains Mono' },
+            callback: v => v + '%'
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderFailures() {
+  if (!FILTERED_DATA.length) return;
+  
+  const failures = {
+    'Low Compliance Score': FILTERED_DATA.filter(r => parseFloat(r['Compliance Score'] || 100) < 100).length,
+    'Low Communication Score': FILTERED_DATA.filter(r => parseFloat(r['Communication Score'] || 100) < 95).length,
+    'Low Closing Score': FILTERED_DATA.filter(r => parseFloat(r['Closing Score'] || 100) < 95).length,
+    'Escalation Required': FILTERED_DATA.filter(r => r['Escalation'] === 'Yes').length,
+    'Overall Score Below 93': FILTERED_DATA.filter(r => parseFloat(r['Score'] || 100) < 93).length,
+    'Documentation Issues': FILTERED_DATA.filter(r => parseFloat(r['Documentation Score'] || 100) < 100).length
+  };
+  
+  const sorted = Object.entries(failures).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maxVal = Math.max(...sorted.map(f => f[1]), 1);
+  
+  document.getElementById('failMeta').textContent = `${sorted.reduce((s, f) => s + f[1], 0)} total`;
+  
+  const ctx = document.getElementById('failChart').getContext('2d');
+  if (charts.fail) charts.fail.destroy();
+  charts.fail = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(f => f[0]),
+      datasets: [{
+        label: 'Issues',
+        data: sorted.map(f => f[1]),
+        backgroundColor: 'rgba(239,68,68,0.7)',
+        borderColor: '#ef4444',
+        borderWidth: 1,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#fff',
+          borderColor: '#e2e8f0',
+          borderWidth: 1,
+          titleColor: '#0f172a',
+          bodyColor: '#64748b',
+          padding: 10
+        },
+        datalabels: { display: false }
+      },
+      scales: {
+        x: {
+          grid: { color: '#f1f5f9' },
+          ticks: {
+            color: '#94a3b8',
+            font: { size: 10, family: 'JetBrains Mono' }
+          }
+        },
+        y: {
+          grid: { display: false },
+          ticks: {
+            color: '#94a3b8',
+            font: { size: 10, family: 'Inter' }
+          }
+        }
+      }
+    }
+  });
+  
+  document.getElementById('failList').innerHTML = sorted.map((f, i) =>
+    `<li class="fail-item">
+      <span class="fail-rank">#${i + 1}</span>
+      <div class="fail-body">
+        <div class="fail-label">${f[0]}</div>
+        <div class="fail-bar-wrap">
+          <div class="fail-bar-bg">
+            <div class="fail-bar-fill" style="width:${(f[1] / maxVal) * 100}%;background:#ef4444"></div>
+          </div>
+          <span class="fail-count">${f[1]}</span>
+        </div>
+      </div>
+    </li>`
+  ).join('');
+}
+
+function renderWeeks() {
+  if (!DAILY.length) return;
+  const map = {};
+  DAILY.forEach(d => {
+    const wk = weekKey(d.d);
+    if (!map[wk]) map[wk] = { n: 0, c: 0, cm: 0, cl: 0, ov: 0 };
+    map[wk].n += d.n;
+    map[wk].c += d.c * d.n;
+    map[wk].cm += d.cm * d.n;
+    map[wk].cl += d.cl * d.n;
+    map[wk].ov += d.ov * d.n;
+  });
+  document.getElementById('wkBody').innerHTML = Object.entries(map)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([wk, w]) => {
+      const dt = new Date(wk);
+      const c = w.c / w.n, cm = w.cm / w.n, cl = w.cl / w.n, ov = w.ov / w.n;
+      return `<tr><td class="wk-name">Wk of ${dt.getMonth() + 1}/${dt.getDate()}</td><td class="wk-n">${w.n}</td><td>${pill(c)}</td><td>${pill(cm)}</td><td>${pill(cl)}</td><td>${pill(ov)}</td></tr>`;
+    }).join('');
+}
+
+function renderStats() {
+  const data = DAILY;
+  if (data.length === 0) return;
+  const tw = data.reduce((s, d) => s + d.n, 0);
+  const ac = wavg(data, 'c'), acm = wavg(data, 'cm'), acl = wavg(data, 'cl'), aov = wavg(data, 'ov');
+  const perf = data.filter(d => d.ov >= 100).length;
+  const low = data.filter(d => d.ov < 93).length;
+  const compFail = data.filter(d => d.c < 100).length;
+  const highVol = data.filter(d => d.n >= 100).length;
+  const minOv = Math.min(...data.map(d => d.ov));
+  const maxOv = Math.max(...data.map(d => d.ov));
+  const rows = [
+    ['Total Evaluations', tw.toLocaleString(), 'sv-g'],
+    ['Overall Score Avg', p1(aov) + '%', aov >= 95 ? 'sv-g' : aov >= 90 ? 'sv-y' : 'sv-r'],
+    ['Compliance Avg', p1(ac) + '%', ac >= 100 ? 'sv-g' : ac >= 95 ? 'sv-y' : 'sv-r'],
+    ['Communication Avg', p1(acm) + '%', acm >= 95 ? 'sv-g' : 'sv-y'],
+    ['Closing Avg', p1(acl) + '%', acl >= 95 ? 'sv-g' : 'sv-y'],
+    ['Perfect Score Days (100%)', perf, 'sv-m'],
+    ['Days Below 93% Overall', low, low > 4 ? 'sv-r' : 'sv-y'],
+    ['Compliance Below 100%', compFail + ' days', compFail > 5 ? 'sv-r' : 'sv-y'],
+    ['Score Range', p1(minOv) + '% – ' + p1(maxOv) + '%', 'sv-m'],
+    ['High Volume Days (≥100 evals)', highVol, 'sv-m']
+  ];
+  document.getElementById('statList').innerHTML = rows.map(([l, v, c]) =>
+    `<li class="stat-row"><span class="stat-lbl">${l}</span><span class="stat-val ${c}">${v}</span></li>`
+  ).join('');
+}
+
+function setView(v, btn) {
+  view = v;
+  document.querySelectorAll('.seg button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderAll();
+}
+
+function renderAll() {
+  if (!DAILY.length) {
+    document.getElementById('kpiGrid').innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#94a3b8;padding:40px">No data available</div>';
+    return;
+  }
+  renderKPIs();
+  renderHealth();
+  renderTrend();
+  renderBarCharts();
+  renderFailures();
+  renderWeeks();
+  renderStats();
+}
+
+// ══════════════════════════════════════════════════════════
+// INITIALIZE ON PAGE LOAD
+// ══════════════════════════════════════════════════════════
+window.addEventListener('load', initializeDashboard);
+</script>
+</body>
+</html>
